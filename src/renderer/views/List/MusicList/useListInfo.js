@@ -14,12 +14,24 @@ export default ({ props, onLoadedList }) => {
 
 
   const list = ref([])
-  watch(() => props.listId, id => {
-    getListMusics(id).then(l => {
-      list.value = [...l]
-      if (id != props.listId) return
+  let latestRequest
+  let needsScrollRestore = false
+  const loadList = async(id) => {
+    const request = getListMusics(id)
+    latestRequest = request
+    const musics = await request
+    if (request !== latestRequest || id !== props.listId) return
+    list.value = [...musics]
+    if (needsScrollRestore) {
+      needsScrollRestore = false
       onLoadedList()
-    })
+    }
+  }
+
+  watch(() => props.listId, id => {
+    list.value = []
+    needsScrollRestore = true
+    return loadList(id)
   }, {
     immediate: true,
   })
@@ -37,14 +49,13 @@ export default ({ props, onLoadedList }) => {
 
   const handleMyListUpdate = (ids) => {
     if (!ids.includes(props.listId)) return
-    getListMusics(props.listId).then(l => {
-      list.value = [...l]
-    })
+    return loadList(props.listId)
   }
 
   window.app_event.on('myListUpdate', handleMyListUpdate)
 
   onBeforeUnmount(() => {
+    latestRequest = undefined
     window.app_event.off('myListUpdate', handleMyListUpdate)
   })
 

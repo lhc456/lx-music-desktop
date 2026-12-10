@@ -1,85 +1,66 @@
 <template>
   <div :class="$style.list">
+    <div :class="$style.actions">
+      <base-btn type="button" min :disabled="!list.length" @click="handlePlayAll">{{ $t('list__play_all') }}</base-btn>
+      <base-btn type="button" min :disabled="list.length < 2" @click="$emit('sort-list')">{{ $t('lists__sort_list') }}</base-btn>
+    </div>
     <div class="thead">
       <table>
         <thead>
-          <tr v-if="actionButtonsVisible">
-            <th class="num" style="width: 5%;">#</th>
+          <tr>
+            <th class="num" style="width: 48px;">#</th>
             <th class="nobreak">{{ $t('music_name') }}</th>
-            <th class="nobreak" style="width: 22%;">{{ $t('music_singer') }}</th>
-            <th class="nobreak" style="width: 22%;">{{ $t('music_album') }}</th>
-            <th class="nobreak" style="width: 9%;">{{ $t('music_time') }}</th>
-            <th class="nobreak" style="width: 16%;">{{ $t('action') }}</th>
-          </tr>
-          <tr v-else>
-            <th class="num" style="width: 5%;">#</th>
-            <th class="nobreak">{{ $t('music_name') }}</th>
-            <th class="nobreak" style="width: 25%;">{{ $t('music_singer') }}</th>
-            <th class="nobreak" style="width: 28%;">{{ $t('music_album') }}</th>
-            <th class="nobreak" style="width: 10%;">{{ $t('music_time') }}</th>
+            <th class="nobreak" :style="{ width: columnWidths.singer }">{{ $t('music_singer') }}</th>
+            <th class="nobreak" :style="{ width: columnWidths.album }">{{ $t('music_album') }}</th>
+            <th class="nobreak" :style="{ width: columnWidths.time }">{{ $t('music_time') }}</th>
+            <th v-if="actionButtonsVisible" class="nobreak" style="width: 16%;">{{ $t('action') }}</th>
           </tr>
         </thead>
       </table>
     </div>
     <div v-show="list.length" ref="dom_listContent" :class="$style.content">
       <base-virtualized-list
-        v-if="actionButtonsVisible" ref="listRef" v-slot="{ item, index }" :list="list" key-name="id"
-        :item-height="listItemHeight" container-class="scroll" content-class="list"
-        @scroll="saveListPosition" @contextmenu.capture="handleListRightClick"
+        ref="listRef" v-slot="{ item, index, startReorder, isReordering }" :list="list" key-name="id"
+        :item-height="listItemHeight" :reorderable="canDragTracks" container-class="scroll" content-class="list"
+        @scroll="saveListPosition" @reorder="reorderMusic" @contextmenu.capture="handleListRightClick"
       >
         <div
-          class="list-item" :class="[{ [$style.active]: playerInfo.isPlayList && playerInfo.playIndex === index }, { selected: selectedIndex == index || rightClickSelectedIndex == index }, { active: selectedList.includes(item) }, { disabled: !assertApiSupport(item.source) }]"
+          class="list-item"
+          :class="{
+            [$style.active]: playerInfo.isPlayList && playerInfo.playIndex === index,
+            selected: selectedIndex == index || rightClickSelectedIndex == index,
+            active: selectedList.includes(item),
+            disabled: !assertApiSupport(item.source) || isReordering,
+          }"
           @click="handleListItemClick($event, index)" @contextmenu="handleListItemRightClick($event, index)"
         >
-          <div class="list-item-cell no-select" :class="$style.num" style="flex: 0 0 5%;">
-            <transition name="play-active">
-              <div v-if="playerInfo.isPlayList && playerInfo.playIndex === index" :class="$style.playIcon">
-                <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="50%" viewBox="0 0 512 512" space="preserve">
-                  <use xlink:href="#icon-play-outline" />
-                </svg>
-              </div>
-              <div v-else class="num">{{ index + 1 }}</div>
-            </transition>
+          <div class="list-item-cell no-select" :class="$style.num" style="flex: 0 0 48px;">
+            <button
+              v-if="list.length > 1" type="button" :class="$style.dragHandle" :disabled="!canDragTracks"
+              :aria-label="$t('list__drag_sort', { name: item.name })"
+              @pointerdown.stop="startReorder($event, index, item.id)" @click.stop="handleShowSortModal(index, true)"
+            />
+            <div :class="$style.trackNumber">
+              <transition name="play-active">
+                <div v-if="playerInfo.isPlayList && playerInfo.playIndex === index" :class="$style.playIcon">
+                  <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="50%" viewBox="0 0 512 512" space="preserve">
+                    <use xlink:href="#icon-play-outline" />
+                  </svg>
+                </div>
+                <div v-else class="num">{{ index + 1 }}</div>
+              </transition>
+            </div>
           </div>
           <div class="list-item-cell auto name" :aria-label="item.name">
             <span class="select name">{{ item.name }}</span>
             <span v-if="isShowSource" class="no-select label-source">{{ item.source }}</span>
           </div>
-          <div class="list-item-cell" style="flex: 0 0 22%;"><span class="select" :aria-label="item.singer">{{ item.singer }}</span></div>
-          <div class="list-item-cell" style="flex: 0 0 22%;"><span class="select" :aria-label="item.meta.albumName">{{ item.meta.albumName }}</span></div>
-          <div class="list-item-cell" style="flex: 0 0 9%;"><span class="no-select">{{ item.interval || '--/--' }}</span></div>
-          <div class="list-item-cell" style="flex: 0 0 16%; padding-left: 0; padding-right: 0;">
+          <div class="list-item-cell" :style="{ flexBasis: columnWidths.singer }"><span class="select" :aria-label="item.singer">{{ item.singer }}</span></div>
+          <div class="list-item-cell" :style="{ flexBasis: columnWidths.album }"><span class="select" :aria-label="item.meta.albumName">{{ item.meta.albumName }}</span></div>
+          <div class="list-item-cell" :style="{ flexBasis: columnWidths.time }"><span class="no-select">{{ item.interval || '--/--' }}</span></div>
+          <div v-if="actionButtonsVisible" class="list-item-cell" style="flex: 0 0 16%; padding-left: 0; padding-right: 0;">
             <material-list-buttons :index="index" :download-btn="assertApiSupport(item.source) && item.source != 'local'" @btn-click="handleListBtnClick" />
           </div>
-        </div>
-      </base-virtualized-list>
-      <base-virtualized-list
-        v-else ref="listRef" v-slot="{ item, index }" :list="list" key-name="id"
-        :item-height="listItemHeight" container-class="scroll" content-class="list"
-        @scroll="saveListPosition" @contextmenu.capture="handleListRightClick"
-      >
-        <div
-          class="list-item"
-          :class="[{ [$style.active]: playerInfo.isPlayList && playerInfo.playIndex === index }, { selected: selectedIndex == index || rightClickSelectedIndex == index }, { active: selectedList.includes(item) }, { disabled: !assertApiSupport(item.source) }]"
-          @click="handleListItemClick($event, index)" @contextmenu="handleListItemRightClick($event, index)"
-        >
-          <div class="list-item-cell no-select" :class="$style.num" style="flex: 0 0 5%;">
-            <transition name="play-active">
-              <div v-if="playerInfo.isPlayList && playerInfo.playIndex === index" :class="$style.playIcon">
-                <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="50%" viewBox="0 0 512 512" space="preserve">
-                  <use xlink:href="#icon-play-outline" />
-                </svg>
-              </div>
-              <div v-else class="num">{{ index + 1 }}</div>
-            </transition>
-          </div>
-          <div class="list-item-cell auto name">
-            <span class="select name" :aria-label="item.name">{{ item.name }}</span>
-            <span v-if="isShowSource" class="no-select label-source">{{ item.source }}</span>
-          </div>
-          <div class="list-item-cell" style="flex: 0 0 25%;"><span class="select" :aria-label="item.singer">{{ item.singer }}</span></div>
-          <div class="list-item-cell" style="flex: 0 0 28%;"><span class="select" :aria-label="item.meta.albumName">{{ item.meta.albumName }}</span></div>
-          <div class="list-item-cell" style="flex: 0 0 10%;"><span class="no-select">{{ item.interval || '--/--' }}</span></div>
         </div>
       </base-virtualized-list>
     </div>
@@ -134,9 +115,12 @@ export default {
       required: true,
     },
   },
-  emits: ['show-menu'],
+  emits: ['show-menu', 'sort-list'],
   setup(props, { emit }) {
     const actionButtonsVisible = appSetting['list.actionButtonsVisible']
+    const columnWidths = actionButtonsVisible
+      ? { singer: '22%', album: '22%', time: '9%' }
+      : { singer: '25%', album: '28%', time: '10%' }
 
     let scrollIndex = null
     let isAnimation = false
@@ -171,6 +155,7 @@ export default {
     } = useList({ listRef, list })
 
     const {
+      handlePlayAll,
       handlePlayMusic,
       handlePlayMusicLater,
       doubleClickPlay,
@@ -194,6 +179,8 @@ export default {
     } = useMusicDownload({ selectedList, list })
 
     const {
+      canDragTracks,
+      reorderMusic,
       isShowMusicSortModal,
       selectedNum,
       selectedSortMusicInfo,
@@ -307,6 +294,7 @@ export default {
       handleListItemRightClick,
       removeAllSelect,
       handleListBtnClick,
+      handlePlayAll,
       rightClickSelectedIndex,
       selectedIndex,
       dom_listContent,
@@ -328,8 +316,11 @@ export default {
       selectedAddMusicInfo,
 
       isShowMusicSortModal,
+      canDragTracks,
+      reorderMusic,
       selectedNum,
       selectedSortMusicInfo,
+      handleShowSortModal,
       sortMusic,
 
       isShowDownload,
@@ -350,6 +341,7 @@ export default {
       handleRestoreScroll,
 
       actionButtonsVisible,
+      columnWidths,
 
       isShowMusicToggleModal,
       selectedToggleMusicInfo,
@@ -386,12 +378,59 @@ export default {
     }
   }
 }
+.actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-bottom: var(--color-list-header-border-bottom);
+}
 .num {
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
+}
+.trackNumber {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: auto;
+  height: 100%;
+  min-width: 0;
+}
+.dragHandle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-font-label);
+  cursor: grab;
+  touch-action: none;
+
+  &::before {
+    content: '';
+    width: 8px;
+    height: 12px;
+    background: radial-gradient(circle, currentColor 1px, transparent 1.3px) 0 0 / 4px 4px;
+  }
+
+  &:hover, &:focus-visible {
+    color: var(--color-primary);
+  }
+
+  &:disabled {
+    opacity: .4;
+    cursor: default;
+  }
 }
 .playIcon {
   position: absolute;

@@ -9,6 +9,10 @@ export default ({ props, selectedList, list, removeAllSelect }) => {
     playList(props.listId, index)
   }
 
+  const handlePlayAll = () => {
+    if (list.value.length) handlePlayMusic(0)
+  }
+
   const handlePlayMusicLater = (index, single) => {
     if (selectedList.value.length && !single) {
       addTempPlayList(selectedList.value.map(s => ({ listId: props.listId, musicInfo: s })))
@@ -33,6 +37,7 @@ export default ({ props, selectedList, list, removeAllSelect }) => {
   }
 
   return {
+    handlePlayAll,
     handlePlayMusic,
     handlePlayMusicLater,
     doubleClickPlay,

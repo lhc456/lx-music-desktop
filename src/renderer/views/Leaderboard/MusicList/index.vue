@@ -1,7 +1,11 @@
 <template>
   <div :class="$style.container">
+    <div :class="$style.actions">
+      <base-btn type="button" min :disabled="!canPlayAll" @click="handlePlayAll">{{ $t('list__play_all') }}</base-btn>
+    </div>
     <material-online-list
       ref="listRef"
+      :class="$style.list"
       :page="listDetailInfo.page"
       :limit="listDetailInfo.limit"
       :total="listDetailInfo.total"
@@ -15,7 +19,8 @@
 </template>
 
 <script setup lang="ts">
-import { watch } from '@common/utils/vueTools'
+import { computed, watch } from '@common/utils/vueTools'
+import { playSongListDetail } from '../action'
 import useList from './useList'
 
 
@@ -32,6 +37,15 @@ const {
   getList,
   handlePlayList,
 } = useList()
+
+const canPlayAll = computed(() => (
+  props.boardId === listDetailInfo.id && !listDetailInfo.noItemLabel && listDetailInfo.list.length > 0
+))
+
+const handlePlayAll = async() => {
+  if (!canPlayAll.value) return
+  await playSongListDetail(listDetailInfo.id)
+}
 
 watch(() => props.boardId, (boardId) => {
   if (!boardId) return
@@ -66,12 +80,22 @@ defineExpose({ hideMenu })
   top: 0;
   width: 100%;
   height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border-bottom: var(--color-list-header-border-bottom);
 }
 
 .list {
-  overflow: hidden;
-  height: 100%;
-  flex: auto;
+  flex: 1;
+  min-height: 0;
 }
 
 </style>

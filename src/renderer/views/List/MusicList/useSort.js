@@ -1,10 +1,25 @@
 import { updateListMusicsPosition } from '@renderer/store/list/action'
-import { ref, nextTick } from '@common/utils/vueTools'
+import { computed, nextTick, ref, shallowRef, watch } from '@common/utils/vueTools'
 
 export default ({ props, list, selectedList, removeAllSelect }) => {
   const isShowMusicSortModal = ref(false)
   const selectedNum = ref(0)
   const musicInfo = ref(null)
+  const pendingList = shallowRef(null)
+  const canDragTracks = computed(() => list.value.length > 1 && pendingList.value !== list.value)
+  watch(list, () => { pendingList.value = null })
+
+  const reorderMusic = async({ key, position }) => {
+    if (!canDragTracks.value) return
+    const tracks = list.value
+    pendingList.value = tracks
+    try {
+      await updateListMusicsPosition({ listId: props.listId, position, ids: [key] })
+    } catch (error) {
+      if (pendingList.value === tracks) pendingList.value = null
+      throw error
+    }
+  }
 
   const handleShowSortModal = (index, single) => {
     if (selectedList.value.length && !single) {
@@ -30,6 +45,8 @@ export default ({ props, list, selectedList, removeAllSelect }) => {
   }
 
   return {
+    canDragTracks,
+    reorderMusic,
     isShowMusicSortModal,
     selectedNum,
     selectedSortMusicInfo: musicInfo,

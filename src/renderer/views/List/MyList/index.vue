@@ -133,6 +133,10 @@ export default {
     const { handleImportList, handleExportList } = useShare()
     const { isShowListUpdateModal, handleUpdateSourceList } = useListUpdate()
     const { isShowListSortModal, sortListInfo, handleSortList } = useSort()
+    const handleSortCurrentList = () => {
+      const listInfo = [defaultList, loveList, ...userLists].find(list => list.id === props.listId)
+      if (listInfo) handleSortList(listInfo)
+    }
     const { isShowDuplicateMusicModal, duplicateListInfo, handleDuplicateList } = useDuplicate()
     const { handleRename, handleSaveListName, isShowNewList, isNewListLeave, handleCreateList } = useEditList({ dom_lists_list })
     useListScroll({ dom_lists_list })
@@ -230,6 +234,7 @@ export default {
       isShowListUpdateModal,
       isShowListSortModal,
       sortListInfo,
+      handleSortCurrentList,
       isShowDuplicateMusicModal,
       duplicateListInfo,
       handleSaveListName,

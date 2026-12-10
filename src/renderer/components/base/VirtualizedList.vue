@@ -2,16 +2,19 @@
   <component
     :is="containerEl"
     ref="dom_scrollContainer"
-    :class="containerClass"
+    :class="[containerClass, { [$style.reordering]: draggedKey !== null }]"
     tabindex="0"
     style="outline: none; height: 100%; overflow-y: auto; position: relative; display: block; contain: strict;"
+    @pointermove="moveDrag" @pointerup="finishDrag" @pointercancel="cancelPointerDrag" @lostpointercapture="cancelPointerDrag"
+    @keydown.esc="cancelDrag"
   >
     <component :is="contentEl" :class="contentClass" :style="contentStyle">
       <div v-for="item in views" :key="item.key" :style="item.style">
-        <slot name="default" v-bind="{ item: item.item, index: item.index }" />
+        <slot name="default" v-bind="{ item: item.item, index: item.index, startReorder, isReordering: draggedKey === item.key }" />
       </div>
     </component>
     <slot name="footer" />
+    <div v-if="dropIndicatorTop !== null" :class="$style.dropIndicator" :style="{ top: dropIndicatorTop + 'px' }" aria-hidden="true" />
   </component>
 </template>
 
@@ -24,6 +27,7 @@ import {
   onMounted,
   onBeforeUnmount,
 } from 'vue'
+import useListReorder from './useListReorder'
 
 /**
  * 生成防抖函数
@@ -124,11 +128,20 @@ export default {
       type: Array,
       required: true,
     },
+    reorderable: {
+      type: Boolean,
+      default: false,
+    },
   },
-  emits: ['scroll'],
+  emits: ['scroll', 'reorder'],
   setup(props, { emit }) {
     const views = ref([])
     const dom_scrollContainer = ref(null)
+    const reorder = useListReorder({
+      props,
+      scrollContainer: dom_scrollContainer,
+      onReorder: move => emit('reorder', move),
+    })
     let isListScrolling = false
     const isListScrollingRef = ref(false)
     let startIndex = -1
@@ -313,6 +326,7 @@ export default {
     })
 
     return {
+      ...reorder,
       views,
       dom_scrollContainer,
       contentStyle,
@@ -323,3 +337,19 @@ export default {
   },
 }
 </script>
+
+<style lang="less" module>
+.reordering {
+  cursor: grabbing;
+}
+.dropIndicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 2px;
+  background-color: var(--color-primary);
+  pointer-events: none;
+  transform: translateY(-1px);
+}
+</style>

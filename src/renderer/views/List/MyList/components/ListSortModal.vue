@@ -63,8 +63,8 @@
         </ul>
       </section>
       <div :class="$style.footer">
-        <base-btn :class="$style.btn" @click="closeModal">{{ $t('btn_cancel') }}</base-btn>
-        <base-btn :class="$style.btn" @click="handleSort">{{ $t('btn_confirm') }}</base-btn>
+        <base-btn :class="$style.btn" :disabled="isSorting" @click="closeModal">{{ $t('btn_cancel') }}</base-btn>
+        <base-btn :class="$style.btn" :disabled="!canSort || isSorting" @click="handleSort">{{ $t('btn_confirm') }}</base-btn>
       </div>
     </main>
   </material-modal>
@@ -72,7 +72,6 @@
 
 <script>
 import { ref, computed } from '@common/utils/vueTools'
-// import { dialog } from '@renderer/plugins/Dialog'
 import { getListMusics, updateListMusicsPosition } from '@renderer/store/list/action'
 import { useI18n } from '@root/lang'
 import { LIST_IDS } from '@common/constants'
@@ -94,30 +93,29 @@ export default {
     const t = useI18n()
     const sortField = ref('')
     const sortType = ref('')
+    const isSorting = ref(false)
+    const canSort = computed(() => !!sortType.value && (!!sortField.value || sortType.value == 'random'))
     const closeModal = () => {
-      emit('update:visible', false)
+      if (!isSorting.value) emit('update:visible', false)
     }
     const handleAfterLeave = () => {
       sortField.value = ''
       sortType.value = ''
     }
-    const verify = () => {
-      return !!sortType.value && (!!sortField.value || sortType.value == 'random')
-    }
     const handleSort = async() => {
-      if (!verify()) return
-      // if (!await dialog.confirm({
-      //   message: t('list_sort_modal_tip_confirm'),
-      //   cancelButtonText: t('cancel_button_text'),
-      //   confirmButtonText: t('confirm_button_text'),
-      // })) return
-
-      let list = [...(await getListMusics(props.listInfo.id))]
-      list = await window.lx.worker.main.sortListMusicInfo(list, sortType.value, sortField.value, window.i18n.locale)
-      console.log(sortType.value, sortField.value)
-
+      if (!canSort.value || isSorting.value) return
+      const { id } = props.listInfo
+      const type = sortType.value
+      const field = sortField.value
+      isSorting.value = true
+      try {
+        const list = [...await getListMusics(id)]
+        const sorted = await window.lx.worker.main.sortListMusicInfo(list, type, field, window.i18n.locale)
+        await updateListMusicsPosition({ listId: id, position: 0, ids: sorted.map(m => m.id) })
+      } finally {
+        isSorting.value = false
+      }
       closeModal()
-      void updateListMusicsPosition({ listId: props.listInfo.id, position: 0, ids: list.map(m => m.id) })
     }
 
     const listName = computed(() => {
@@ -138,6 +136,8 @@ export default {
     return {
       sortField,
       sortType,
+      canSort,
+      isSorting,
       disabledSortFislds,
       closeModal,
       handleSort,
