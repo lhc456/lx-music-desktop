@@ -2,6 +2,7 @@ import { isEmpty, setPause, setPlay, setResource, setStop } from '@renderer/plug
 import { isPlay, playedList, playInfo, playMusicInfo, tempPlayList, musicInfo as _musicInfo } from '@renderer/store/player/state'
 import {
   getList,
+  getPlaybackList,
   clearPlayedList,
   clearTempPlayeList,
   setPlayMusicInfo,
@@ -295,7 +296,7 @@ export const getNextPlayMusicInfo = async(): Promise<LX.Player.PlayMusicInfo | n
   // console.log(playInfo.playerListId)
   const currentListId = playInfo.playerListId
   if (!currentListId) return null
-  const currentList = getList(currentListId)
+  const currentList = getPlaybackList(currentListId)
 
   if (playedList.length) { // 移除已播放列表内不存在原列表的歌曲
     let currentId: string
@@ -397,7 +398,7 @@ export const playNext = async(isAutoToggle = false): Promise<void> => {
     console.log('currentListId empty')
     return
   }
-  const currentList = getList(currentListId)
+  const currentList = getPlaybackList(currentListId)
 
   if (playedList.length) { // 移除已播放列表内不存在原列表的歌曲
     let currentId: string
@@ -499,7 +500,7 @@ export const playPrev = async(isAutoToggle = false): Promise<void> => {
     handleToggleStop()
     return
   }
-  const currentList = getList(currentListId)
+  const currentList = getPlaybackList(currentListId)
 
   if (playedList.length) {
     let currentId: string

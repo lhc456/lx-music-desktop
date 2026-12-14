@@ -1,3 +1,4 @@
+import { extname } from 'node:path'
 import { onBeforeUnmount, watch } from '@common/utils/vueTools'
 import { useI18n } from '@renderer/plugins/i18n'
 import { setTitle } from '@renderer/utils'
@@ -5,6 +6,7 @@ import { setTitle } from '@renderer/utils'
 import {
   getCurrentTime,
   getDuration,
+  getPlayingFilePath,
   setPause, setStop,
 } from '@renderer/plugins/player'
 
@@ -36,6 +38,7 @@ import usePlaybackRate from './usePlaybackRate'
 import useSoundEffect from './useSoundEffect'
 import useMaxOutputChannelCount from './useMaxOutputChannelCount'
 import { setPowerSaveBlocker } from '@renderer/core/player/utils'
+import { recordRecentPlay } from '@renderer/store/list/recent'
 import usePreloadNextMusic from './usePreloadNextMusic'
 
 
@@ -60,8 +63,28 @@ export default () => {
     void playPrev()
   }
 
-  const addPowerSaveBlocker = () => {
+  const handlePlaying = () => {
     setPowerSaveBlocker(true)
+    const track = playMusicInfo.musicInfo
+    if (!track || window.lx.isPlayedStop) return
+    let recentTrack: LX.Music.MusicInfo
+    if ('progress' in track) {
+      const onlineTrack = track.metadata.musicInfo
+      const filePath = getPlayingFilePath()
+      recentTrack = filePath ? {
+        ...onlineTrack,
+        id: filePath,
+        source: 'local',
+        meta: {
+          songId: filePath,
+          filePath,
+          ext: extname(filePath).slice(1),
+          albumName: onlineTrack.meta.albumName,
+          picUrl: onlineTrack.meta.picUrl,
+        },
+      } : onlineTrack
+    } else recentTrack = track
+    void recordRecentPlay(recentTrack).catch(console.error)
   }
   const removePowerSaveBlocker = () => {
     setPowerSaveBlocker(false)
@@ -148,7 +171,7 @@ export default () => {
   window.app_event.on('stop', setStopStatus)
   window.app_event.on('musicToggled', handleUpdatePlayInfo)
   window.app_event.on('playerCanplay', handleCanplay)
-  window.app_event.on('playerPlaying', addPowerSaveBlocker)
+  window.app_event.on('playerPlaying', handlePlaying)
   window.app_event.on('playerEmptied', removePowerSaveBlocker)
 
   window.app_event.on('playerEnded', handleEnded)
@@ -172,7 +195,7 @@ export default () => {
     window.app_event.off('error', setPauseStatus)
     window.app_event.off('stop', setStopStatus)
     window.app_event.off('musicToggled', handleUpdatePlayInfo)
-    window.app_event.off('playerPlaying', addPowerSaveBlocker)
+    window.app_event.off('playerPlaying', handlePlaying)
     window.app_event.off('playerEmptied', removePowerSaveBlocker)
     window.app_event.off('playerCanplay', handleCanplay)
 

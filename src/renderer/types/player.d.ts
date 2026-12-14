@@ -51,6 +51,7 @@ declare namespace LX {
       maxTime: number
       listId: string
       index: number
+      musicId?: string
     }
 
   }

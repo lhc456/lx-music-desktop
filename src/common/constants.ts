@@ -26,6 +26,7 @@ export const APP_EVENT_NAMES = {
 export const LIST_IDS = {
   DEFAULT: 'default',
   LOVE: 'love',
+  RECENT: 'recent',
   TEMP: 'temp',
   DOWNLOAD: 'download',
   PLAY_LATER: null,
@@ -35,6 +36,7 @@ export const DATA_KEYS = {
   viewPrevState: 'viewPrevState',
   playInfo: 'playInfo',
   searchHistoryList: 'searchHistoryList',
+  recentPlays: 'recentPlays',
   listScrollPosition: 'listScrollPosition',
   listPrevSelectId: 'listPrevSelectId',
   listUpdateInfo: 'listUpdateInfo',

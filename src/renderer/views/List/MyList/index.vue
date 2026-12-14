@@ -46,12 +46,24 @@
         </span>
       </li>
       <li
+        class="default-list" :class="[$style.listsItem, { [$style.active]: listId === recentListId }]"
+        :aria-label="$t('list__name_recent')" :aria-selected="listId === recentListId"
+        @click="handleListToggle(recentListId)"
+      >
+        <span :class="$style.listsLabel">
+          <transition name="list-active">
+            <svg-icon v-if="listId === recentListId" name="angle-right-solid" :class="$style.activeIcon" />
+          </transition>
+          {{ $t('list__name_recent') }}
+        </span>
+      </li>
+      <li
         v-for="(item, index) in userLists"
         :key="item.id" class="user-list"
         :class="[$style.listsItem, {[$style.active]: item.id == listId}, {[$style.clicked]: rightClickItemIndex == index}, {[$style.fetching]: fetchingListStatus[item.id]}]"
         :data-index="index" :aria-label="item.name" :aria-selected="defaultList.id == listId" @contextmenu="handleListsItemRigthClick($event, index)"
       >
-        <span :class="$style.listsLabel" @click="handleListToggle(item.id, index + 2)">
+        <span :class="$style.listsLabel" @click="handleListToggle(item.id)">
           <transition name="list-active">
             <svg-icon v-if="item.id == listId" name="angle-right-solid" :class="$style.activeIcon" />
           </transition>
@@ -215,7 +227,7 @@ export default {
     })
 
     watch(() => userLists, (lists) => {
-      if (lists.some(l => l.id == props.listId)) return
+      if ([LIST_IDS.DEFAULT, LIST_IDS.LOVE, LIST_IDS.RECENT].includes(props.listId) || lists.some(l => l.id == props.listId)) return
       void router.replace({
         path: '/list',
         query: {
@@ -228,6 +240,7 @@ export default {
       rightClickItemIndex,
       defaultList,
       loveList,
+      recentListId: LIST_IDS.RECENT,
       userLists,
       fetchingListStatus,
       dom_lists_list,

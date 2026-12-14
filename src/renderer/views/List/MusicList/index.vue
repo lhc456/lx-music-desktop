@@ -2,7 +2,8 @@
   <div :class="$style.list">
     <div :class="$style.actions">
       <base-btn type="button" min :disabled="!list.length" @click="handlePlayAll">{{ $t('list__play_all') }}</base-btn>
-      <base-btn type="button" min :disabled="list.length < 2" @click="$emit('sort-list')">{{ $t('lists__sort_list') }}</base-btn>
+      <base-btn v-if="!isRecentList" type="button" min :disabled="list.length < 2" @click="$emit('sort-list')">{{ $t('lists__sort_list') }}</base-btn>
+      <span v-else :class="$style.recentCount">{{ $t('list__recent_count', { count: list.length, limit: recentPlayLimit }) }}</span>
     </div>
     <div class="thead">
       <table>
@@ -36,7 +37,7 @@
         >
           <div class="list-item-cell no-select" :class="$style.num" style="flex: 0 0 48px;">
             <button
-              v-if="list.length > 1" type="button" :class="$style.dragHandle" :disabled="!canDragTracks"
+              v-if="!isRecentList && list.length > 1" type="button" :class="$style.dragHandle" :disabled="!canDragTracks"
               :aria-label="$t('list__drag_sort', { name: item.name })"
               @pointerdown.stop="startReorder($event, index, item.id)" @click.stop="handleShowSortModal(index, true)"
             />
@@ -65,7 +66,7 @@
       </base-virtualized-list>
     </div>
     <div v-show="!list.length" :class="$style.noItem">
-      <p v-text="$t('no_item')" />
+      <p>{{ $t(isRecentList ? 'list__recent_empty' : 'no_item') }}</p>
     </div>
     <common-list-add-modal
       v-model:show="isShowListAdd" :is-move="isMove" :from-list-id="listId"
@@ -102,6 +103,9 @@ import useSearch from './useSearch'
 import useListScroll from './useListScroll'
 import useMusicToggle from './useMusicToggle'
 import { appSetting } from '@renderer/store/setting'
+import { computed } from '@common/utils/vueTools'
+import { LIST_IDS } from '@common/constants'
+import { RECENT_PLAY_LIMIT } from '@renderer/store/list/recent'
 export default {
   name: 'MusicList',
   components: {
@@ -203,6 +207,7 @@ export default {
       handleRemoveMusic,
     } = useMusicActions({ props, list, removeAllSelect, selectedList })
 
+    const isRecentList = computed(() => props.listId === LIST_IDS.RECENT)
     const {
       menus,
       menuLocation,
@@ -212,6 +217,7 @@ export default {
     } = useMenu({
       assertApiSupport,
       emit,
+      isRecentList,
 
       handleShowDownloadModal,
       handlePlayMusic,
@@ -245,14 +251,18 @@ export default {
       handleSelectData(index)
       doubleClickPlay(index)
     }
+    let rightClickTrackId
     const handleListItemRightClick = (event, index) => {
+      rightClickTrackId = list.value[index].id
       rightClickSelectedIndex.value = index
       showMenu(event, list.value[index], index)
     }
     const handleMenuClick = (action) => {
-      let index = rightClickSelectedIndex.value
+      const index = isRecentList.value
+        ? list.value.findIndex(track => track.id === rightClickTrackId)
+        : rightClickSelectedIndex.value
       rightClickSelectedIndex.value = -1
-      menuClick(action, index)
+      menuClick(index < 0 ? null : action, index)
     }
     const handleListRightClick = (event) => {
       if (!event.target.classList.contains('select')) return
@@ -295,6 +305,8 @@ export default {
       removeAllSelect,
       handleListBtnClick,
       handlePlayAll,
+      isRecentList,
+      recentPlayLimit: RECENT_PLAY_LIMIT,
       rightClickSelectedIndex,
       selectedIndex,
       dom_listContent,
@@ -386,6 +398,10 @@ export default {
   min-height: 38px;
   padding: 0 12px;
   border-bottom: var(--color-list-header-border-bottom);
+}
+.recentCount {
+  font-size: .85em;
+  opacity: 0.72;
 }
 .num {
   height: 100%;

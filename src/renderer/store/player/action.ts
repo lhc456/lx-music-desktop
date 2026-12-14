@@ -69,12 +69,20 @@ export const setShowPlayLrcSelectContentLrc = (val: boolean) => {
   isShowLrcSelectContent.value = val
 }
 
+let recentPlayQueue: LX.Music.MusicInfo[] = []
+
 export const setPlayListId = (listId: string | null) => {
   playInfo.playerListId = listId
+  // Playback order must stay stable as started tracks move to the top of history.
+  recentPlayQueue = listId === LIST_IDS.RECENT ? [...getListMusicsFromCache(listId)] : []
 }
 
 export const getList = (listId: string | null): Array<LX.Music.MusicInfo | LX.Download.ListItem> => {
   return listId == LIST_IDS.DOWNLOAD ? downloadList : getListMusicsFromCache(listId)
+}
+
+export const getPlaybackList = (listId: string | null) => {
+  return listId === LIST_IDS.RECENT ? recentPlayQueue : getList(listId)
 }
 
 /**
@@ -94,7 +102,7 @@ export const getPlayIndex = (listId: string | null, musicInfo: LX.Download.ListI
   playIndex: number
   playerPlayIndex: number
 } => {
-  const playerList = getList(playInfo.playerListId)
+  const playerList = getPlaybackList(playInfo.playerListId)
 
   // if (listIndex < 0) throw new Error('music info not found')
   // playInfo.playIndex = listIndex
@@ -106,6 +114,12 @@ export const getPlayIndex = (listId: string | null, musicInfo: LX.Download.ListI
   }
 
   const list = getList(listId)
+  if (listId === LIST_IDS.RECENT && musicInfo) {
+    return {
+      playIndex: list.findIndex(track => track.id === musicInfo.id),
+      playerPlayIndex: isTempPlay ? playerPlayIndex : playerList.findIndex(track => track.id === musicInfo.id),
+    }
+  }
   if (list.length && musicInfo) {
     const currentId = musicInfo.id
     playIndex = list.findIndex(m => m.id == currentId)
@@ -186,7 +200,7 @@ export const setPlayMusicInfo = (listId: string | null, musicInfo: LX.Download.L
 
   if (musicInfo == null) {
     playInfo.playIndex = -1
-    playInfo.playerListId = null
+    setPlayListId(null)
     playInfo.playerPlayIndex = -1
   } else {
     const { playIndex, playerPlayIndex } = getPlayIndex(listId, musicInfo, isTempPlay)

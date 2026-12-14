@@ -1,6 +1,7 @@
 import { getPlayInfo } from '@renderer/utils/ipc'
 import music from '@renderer/utils/musicSdk'
 import { log } from '@common/utils'
+import { LIST_IDS } from '@common/constants'
 import { getListMusics, getUserLists, registerAction } from '@renderer/store/list/action'
 
 
@@ -14,11 +15,14 @@ import { initDislikeInfo, registerRemoteDislikeAction } from '@renderer/core/dis
 const initPrevPlayInfo = async() => {
   const info = await getPlayInfo()
   window.lx.restorePlayInfo = null
-  if (!info?.listId || info.index < 0) return
+  if (!info?.listId) return
   const list = await getListMusics(info.listId)
-  if (!list[info.index]) return
+  const index = info.listId === LIST_IDS.RECENT && info.musicId
+    ? list.findIndex(track => track.id === info.musicId)
+    : info.index
+  if (!list[index]) return
   window.lx.restorePlayInfo = info
-  playList(info.listId, info.index)
+  playList(info.listId, index)
 
   if (appSetting['player.startupAutoPlay']) {
     const musicInfo = playMusicInfo.musicInfo

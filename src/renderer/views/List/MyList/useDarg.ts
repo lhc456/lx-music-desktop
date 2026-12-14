@@ -17,7 +17,9 @@ export default ({ dom_lists_list, handleSaveListName, handleMenuClick }: {
     dragingItemClassName: styles.dragingItem,
     filter: 'default-list',
     onUpdate(newIndex: number, oldIndex: number) {
-      void updateUserListPosition({ ids: [userLists[oldIndex - 2].id], position: newIndex - 2 })
+      const fixedListCount = 3
+      const list = userLists[oldIndex - fixedListCount]
+      if (list) void updateUserListPosition({ ids: [list.id], position: newIndex - fixedListCount })
     },
   })
 

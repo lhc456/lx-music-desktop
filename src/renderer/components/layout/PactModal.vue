@@ -45,6 +45,8 @@ import { isShowPact } from '@renderer/store'
 import { appSetting, saveAgreePact } from '@renderer/store/setting'
 import { computed } from '@common/utils/vueTools'
 
+const AGREE_COUNTDOWN_SECONDS = 5
+
 export default {
   setup() {
     const isAgreePact = computed(() => appSetting['common.isAgreePact'])
@@ -57,7 +59,8 @@ export default {
   },
   data() {
     return {
-      time: 20,
+      time: AGREE_COUNTDOWN_SECONDS,
+      countdownTimer: null,
     }
   },
   computed: {
@@ -69,18 +72,20 @@ export default {
     },
   },
   watch: {
-    isAgreePact(n) {
-      if (n) return
-      this.time = 5
-      this.startTimeout()
+    isAgreePact: {
+      immediate: true,
+      handler(isAgreed) {
+        window.clearInterval(this.countdownTimer)
+        if (isAgreed) return
+        this.time = AGREE_COUNTDOWN_SECONDS
+        this.countdownTimer = window.setInterval(() => {
+          if (--this.time === 0) window.clearInterval(this.countdownTimer)
+        }, 1000)
+      },
     },
   },
-  mounted() {
-    this.$nextTick(() => {
-      if (!this.isAgreePact) {
-        this.startTimeout()
-      }
-    })
+  beforeUnmount() {
+    window.clearInterval(this.countdownTimer)
   },
   methods: {
     handleClick() {
@@ -103,11 +108,6 @@ export default {
     },
     openUrl(url) {
       void openUrl(url)
-    },
-    startTimeout() {
-      window.setTimeout(() => {
-        if (--this.time > 0) this.startTimeout()
-      }, 1e3)
     },
   },
 }

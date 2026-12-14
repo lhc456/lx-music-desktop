@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+
 interface HTMLAudioElementChrome extends HTMLAudioElement {
   setSinkId: (id: string) => Promise<void>
 }
@@ -394,6 +396,11 @@ export const hasInitedAdvancedAudioFeatures = (): boolean => audioContext != nul
 
 export const setResource = (src: string) => {
   if (audio) audio.src = src
+}
+
+export const getPlayingFilePath = () => {
+  const source = audio?.currentSrc
+  return source?.startsWith('file:') ? fileURLToPath(source) : null
 }
 
 export const setPlay = () => {

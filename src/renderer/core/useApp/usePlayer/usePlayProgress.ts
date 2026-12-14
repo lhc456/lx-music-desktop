@@ -137,6 +137,7 @@ export default () => {
         maxTime: playProgress.maxPlayTime,
         listId: playMusicInfo.listId,
         index: playInfo.playIndex,
+        musicId: playMusicInfo.musicInfo?.id,
       })
     }
   }
@@ -149,6 +150,7 @@ export default () => {
         maxTime: playProgress.maxPlayTime,
         listId: playMusicInfo.listId as string,
         index: playInfo.playIndex,
+        musicId: playMusicInfo.musicInfo?.id,
       })
     }
   })
@@ -159,6 +161,7 @@ export default () => {
         maxTime: maxPlayTime,
         listId: playMusicInfo.listId as string,
         index: playInfo.playIndex,
+        musicId: playMusicInfo.musicInfo?.id,
       })
     }
   })

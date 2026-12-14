@@ -1,6 +1,8 @@
 import { toRaw } from '@common/utils/vueTools'
 import { rendererInvoke, rendererOff, rendererOn } from '@common/rendererIpc'
 import { PLAYER_EVENT_NAME } from '@common/ipcNames'
+import { LIST_IDS } from '@common/constants'
+import { getRecentPlays, removeRecentPlays, updateRecentPlays } from '../recent'
 import {
   userListCreate,
   listDataOverwrite,
@@ -68,6 +70,7 @@ export const updateUserListPosition = async(data: LX.List.ListActionUpdatePositi
  */
 export const getListMusics = async(listId: string | null): Promise<LX.Music.MusicInfo[]> => {
   if (!listId) return []
+  if (listId === LIST_IDS.RECENT) return getRecentPlays()
   if (allMusicList.has(listId)) return allMusicList.get(listId)!
   const list = await rendererInvoke<string, LX.Music.MusicInfo[]>(PLAYER_EVENT_NAME.list_music_get, listId)
   return setMusicList(listId, list)
@@ -94,6 +97,7 @@ export const moveListMusics = async(data: LX.List.ListActionMusicMove) => {
  * @param data
  */
 export const removeListMusics = async(data: LX.List.ListActionMusicRemove) => {
+  if (data.listId === LIST_IDS.RECENT) return removeRecentPlays(data.ids)
   await rendererInvoke<LX.List.ListActionMusicRemove>(PLAYER_EVENT_NAME.list_music_remove, data)
 }
 
@@ -102,7 +106,10 @@ export const removeListMusics = async(data: LX.List.ListActionMusicRemove) => {
  * @param data
  */
 export const updateListMusics = async(data: LX.List.ListActionMusicUpdate) => {
-  await rendererInvoke<LX.List.ListActionMusicUpdate>(PLAYER_EVENT_NAME.list_music_update, data)
+  const recent = data.filter(item => item.id === LIST_IDS.RECENT).map(item => item.musicInfo)
+  const other = data.filter(item => item.id !== LIST_IDS.RECENT)
+  if (recent.length) await updateRecentPlays(recent)
+  if (other.length) await rendererInvoke<LX.List.ListActionMusicUpdate>(PLAYER_EVENT_NAME.list_music_update, other)
 }
 
 /**

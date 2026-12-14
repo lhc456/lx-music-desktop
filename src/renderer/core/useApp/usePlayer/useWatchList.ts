@@ -4,6 +4,7 @@ import { playInfo, playMusicInfo } from '@renderer/store/player/state'
 import { setPlayMusicInfo, updatePlayIndex } from '@renderer/store/player/action'
 import { throttle } from '@common/utils'
 import { playNext, stop } from '@renderer/core/player'
+import { LIST_IDS } from '@common/constants'
 
 const changedListIds = new Set<string | null>()
 
@@ -14,7 +15,7 @@ export default () => {
     if (isSkip) return
 
     const { playIndex } = updatePlayIndex()
-    if (playIndex < 0) { // 歌曲被移除
+    if (playIndex < 0 && playMusicInfo.listId !== LIST_IDS.RECENT) { // 歌曲被移除
       if (window.lx.isPlayedStop) {
         stop()
         setTimeout(() => {

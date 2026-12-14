@@ -6,6 +6,7 @@ import { hasDislike } from '@renderer/core/dislikeList'
 export default ({
   assertApiSupport,
   emit,
+  isRecentList,
 
   handleShowDownloadModal,
   handlePlayMusic,
@@ -63,17 +64,17 @@ export default ({
       {
         name: t('list__move_to'),
         action: 'moveTo',
-        disabled: !itemMenuControl.moveTo,
+        disabled: isRecentList.value || !itemMenuControl.moveTo,
       },
       {
         name: t('list__sort'),
         action: 'sort',
-        disabled: !itemMenuControl.sort,
+        disabled: isRecentList.value || !itemMenuControl.sort,
       },
       {
         name: t('list__toggle_source'),
         action: 'toggleSource',
-        disabled: !itemMenuControl.toggleSource,
+        disabled: isRecentList.value || !itemMenuControl.toggleSource,
       },
       {
         name: t('list__copy_name'),

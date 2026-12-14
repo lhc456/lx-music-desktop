@@ -138,7 +138,7 @@ export const listDataOverwrite = ({ defaultList, loveList, userList, tempList }:
   }
   const newIds = [LIST_IDS.DEFAULT, LIST_IDS.LOVE, ...userList.map(l => l.id)]
   if (tempList) newIds.push(LIST_IDS.TEMP)
-  void overwriteListPosition(newIds)
+  void overwriteListPosition([...newIds, LIST_IDS.RECENT])
   void overwriteListUpdateInfo(newIds)
   return updatedListIds
 }
